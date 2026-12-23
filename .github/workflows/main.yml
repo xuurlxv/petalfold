@@ -1,0 +1,37 @@
+name: Restore Petalfold project structure
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract project into repository root
+        run: |
+          set -e
+          ARCHIVE="Petalfold-prepared-for-deployment.zip"
+          test -f "$ARCHIVE"
+          unzip -q "$ARCHIVE" -d /tmp/petalfold-upload
+          test -d /tmp/petalfold-upload/petalfold/app
+          find . -maxdepth 1 -type f ! -name '.gitignore' ! -name "$ARCHIVE" -delete
+          rm -rf app src public supabase dev tests
+          cp -a /tmp/petalfold-upload/petalfold/. .
+          rm -f "$ARCHIVE"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore Petalfold project directory structure"
+          git push
